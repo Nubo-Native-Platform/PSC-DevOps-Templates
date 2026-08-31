@@ -1,0 +1,7 @@
+name: Scorecard
+on:
+  schedule: [{ cron: "0 4 * * 1" }]
+  push: { branches: [main] }
+jobs:
+  scorecard:
+    uses: Nubo-Native-Platform/PSC-DevOps-Templates/.github/workflows/scorecard.yml@main

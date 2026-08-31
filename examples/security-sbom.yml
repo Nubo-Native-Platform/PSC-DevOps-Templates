@@ -1,0 +1,4 @@
+jobs:
+  sbom:
+    uses: Nubo-Native-Platform/PSC-DevOps-Templates/.github/workflows/sbom.yml@main
+    with: { path: "." }

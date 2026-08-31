@@ -1,0 +1,22 @@
+# Copy to .github/workflows/security.yml — runs the shared security scans.
+name: Security
+on:
+  push: { branches: [main] }
+  pull_request:
+  schedule:
+    - cron: "0 3 * * 1"   # weekly, Monday 03:00 UTC
+jobs:
+  codeql:
+    uses: Nubo-Native-Platform/PSC-DevOps-Templates/.github/workflows/codeql.yml@main
+    with:
+      languages: '["javascript-typescript"]'   # e.g. ["java-kotlin"], ["python"], ["go"]
+
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    uses: Nubo-Native-Platform/PSC-DevOps-Templates/.github/workflows/dependency-review.yml@main
+
+  trivy:
+    uses: Nubo-Native-Platform/PSC-DevOps-Templates/.github/workflows/trivy-scan.yml@main
+
+  secret-scan:
+    uses: Nubo-Native-Platform/PSC-DevOps-Templates/.github/workflows/secret-scan.yml@main

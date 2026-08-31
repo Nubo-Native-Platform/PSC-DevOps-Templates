@@ -1,0 +1,29 @@
+# Reusable Trivy vulnerability + misconfig scan (filesystem) -> SARIF -> Security tab.
+name: Trivy Scan (reusable)
+on:
+  workflow_call:
+    inputs:
+      scan-ref: { type: string, default: "." }
+      severity: { type: string, default: "CRITICAL,HIGH" }
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trivy filesystem scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: ${{ inputs.scan-ref }}
+          format: sarif
+          output: trivy-results.sarif
+          severity: ${{ inputs.severity }}
+          ignore-unfixed: true
+      - name: Upload results
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: trivy-results.sarif

@@ -1,0 +1,19 @@
+# Reusable SBOM generation (Syft, SPDX) — supply-chain inventory as an artifact.
+name: SBOM (reusable)
+on:
+  workflow_call:
+    inputs:
+      path: { type: string, default: "." }
+jobs:
+  sbom:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate SBOM (SPDX)
+        uses: anchore/sbom-action@v0
+        with:
+          path: ${{ inputs.path }}
+          format: spdx-json
+          artifact-name: sbom.spdx.json

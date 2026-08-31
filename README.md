@@ -129,6 +129,59 @@ jobs:
 | ruby | `ruby-version` (3.3), `working-directory` (.) |
 | docker | `context` (.), `dockerfile` (Dockerfile), `image-name` (app), `platforms` (linux/amd64) |
 
+---
+
+## Security & supply-chain workflows
+
+Centralized security scanning — results land in each repo's **Security** tab.
+
+| Concern | Reusable workflow | What it does |
+|---------|-------------------|--------------|
+| SAST | `codeql.yml` | CodeQL static analysis (input: `languages` JSON array) |
+| Dependencies (PR gate) | `dependency-review.yml` | fails PRs adding vulnerable deps |
+| Vulnerabilities / misconfig | `trivy-scan.yml` | Trivy filesystem scan → SARIF |
+| Secrets | `secret-scan.yml` | Gitleaks scan of code + history |
+| Supply-chain posture | `scorecard.yml` | OpenSSF Scorecard → SARIF |
+| SBOM | `sbom.yml` | Syft SPDX software bill of materials |
+
+### Drop-in: one security workflow
+Copy [`examples/security.yml`](examples/security.yml) to
+`.github/workflows/security.yml`. It runs CodeQL + dependency review + Trivy +
+secret scan on push, PR, and weekly:
+```yaml
+name: Security
+on:
+  push: { branches: [main] }
+  pull_request:
+  schedule: [{ cron: "0 3 * * 1" }]
+jobs:
+  codeql:
+    uses: Nubo-Native-Platform/PSC-DevOps-Templates/.github/workflows/codeql.yml@main
+    with: { languages: '["javascript-typescript"]' }   # set to your stack
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    uses: Nubo-Native-Platform/PSC-DevOps-Templates/.github/workflows/dependency-review.yml@main
+  trivy:
+    uses: Nubo-Native-Platform/PSC-DevOps-Templates/.github/workflows/trivy-scan.yml@main
+  secret-scan:
+    uses: Nubo-Native-Platform/PSC-DevOps-Templates/.github/workflows/secret-scan.yml@main
+```
+CodeQL `languages` values: `java-kotlin`, `javascript-typescript`, `python`,
+`go`, `csharp`, `rust`, `ruby`, `c-cpp`, `swift`.
+
+### Automated dependency updates (Dependabot)
+Copy [`examples/dependabot.yml`](examples/dependabot.yml) to
+`.github/dependabot.yml` and uncomment the ecosystems your repo uses
+(github-actions, maven, npm, pip, gomod, cargo, nuget, composer, bundler,
+docker). Dependabot then opens update PRs — which the security workflows above
+automatically scan.
+
+### Also recommended (already enabled org-wide)
+- **Secret scanning + push protection** — turned on for every repo; blocks a
+  push that contains a secret before it lands.
+
+---
+
 ## Notes
 - **Versioning:** `@main` tracks the latest template. To lock a version, tag a
   release here (e.g. `v1`) and call `...@v1`.
