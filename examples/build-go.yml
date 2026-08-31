@@ -1,0 +1,11 @@
+# Copy to .github/workflows/build.yml in a Go repo.
+name: Build
+on:
+  push: { branches: [main] }
+  pull_request:
+jobs:
+  build:
+    uses: Nubo-Native-Platform/PSC-DevOps-Templates/.github/workflows/go-build.yml@main
+    with:
+      go-version: "1.22"
+      working-directory: "."

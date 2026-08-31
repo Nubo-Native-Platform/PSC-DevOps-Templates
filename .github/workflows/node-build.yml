@@ -1,0 +1,43 @@
+# Reusable Node build workflow (install + lint + build — no deployment).
+# Call it from any NNP frontend / Node repo.
+name: Node Build (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      node-version:
+        description: Node.js version
+        type: string
+        default: "20"
+      working-directory:
+        description: Directory containing package.json
+        type: string
+        default: "."
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read   # in case a dependency comes from GitHub Packages
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node ${{ inputs.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: npm
+          cache-dependency-path: ${{ inputs.working-directory }}/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ${{ inputs.working-directory }}
+        run: npm ci
+
+      - name: Lint (if configured)
+        working-directory: ${{ inputs.working-directory }}
+        run: npm run lint --if-present
+
+      - name: Build (if configured)
+        working-directory: ${{ inputs.working-directory }}
+        run: npm run build --if-present

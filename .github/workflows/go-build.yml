@@ -1,0 +1,36 @@
+# Reusable Go build workflow (vet + build + test — no deployment).
+# Call it from any NNP Go repo.
+name: Go Build (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      go-version:
+        description: Go version
+        type: string
+        default: "1.22"
+      working-directory:
+        description: Directory containing go.mod
+        type: string
+        default: "."
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go ${{ inputs.go-version }}
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ inputs.go-version }}
+          cache-dependency-path: ${{ inputs.working-directory }}/go.sum
+
+      - name: Vet, build and test
+        working-directory: ${{ inputs.working-directory }}
+        run: |
+          go vet ./...
+          go build ./...
+          go test ./...

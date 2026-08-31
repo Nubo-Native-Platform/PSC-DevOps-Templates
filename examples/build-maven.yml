@@ -1,0 +1,12 @@
+# Copy to .github/workflows/build.yml in a Java/Maven repo.
+name: Build
+on:
+  push: { branches: [main] }
+  pull_request:
+jobs:
+  build:
+    uses: Nubo-Native-Platform/PSC-DevOps-Templates/.github/workflows/maven-build.yml@main
+    with:
+      java-version: "17"
+      working-directory: "."          # e.g. "nnp-portal-backend" for nested modules
+      settings-path: ".mvn/settings.xml.example"   # omit if not needed

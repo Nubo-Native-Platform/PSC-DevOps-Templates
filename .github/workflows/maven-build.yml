@@ -1,0 +1,49 @@
+# Reusable Maven build workflow (build + test stage only — no deployment).
+# Call it from any NNP Java repo. Resolves shared NNP artifacts (e.g.
+# com.nubons:abstract-nnp) from GitHub Packages using the caller's GITHUB_TOKEN.
+name: Maven Build (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      java-version:
+        description: JDK version
+        type: string
+        default: "17"
+      working-directory:
+        description: Directory containing the Maven module (pom.xml)
+        type: string
+        default: "."
+      settings-path:
+        description: Optional Maven settings.xml path (e.g. .mvn/settings.xml.example)
+        type: string
+        default: ""
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read   # to pull shared NNP artifacts from GitHub Packages
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ inputs.java-version }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ inputs.java-version }}
+          cache: maven
+
+      - name: Build and test
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          MVN="./mvnw"; [ -x ./mvnw ] || MVN="mvn"
+          if [ -n "${{ inputs.settings-path }}" ] && [ -f "${{ inputs.settings-path }}" ]; then
+            $MVN -B -s "${{ inputs.settings-path }}" clean verify
+          else
+            $MVN -B clean verify
+          fi
