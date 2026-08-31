@@ -1,0 +1,26 @@
+# Reusable Docker image BUILD workflow (build only — NO push / deployment).
+# Validates that the image builds. Publishing is intentionally excluded.
+name: Docker Build (reusable)
+on:
+  workflow_call:
+    inputs:
+      context: { type: string, default: "." }
+      dockerfile: { type: string, default: "Dockerfile" }
+      image-name: { type: string, default: "app" }
+      platforms: { type: string, default: "linux/amd64" }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ inputs.context }}
+          file: ${{ inputs.context }}/${{ inputs.dockerfile }}
+          platforms: ${{ inputs.platforms }}
+          push: false
+          load: true
+          tags: ${{ inputs.image-name }}:ci

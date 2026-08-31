@@ -1,0 +1,11 @@
+# Copy to .github/workflows/build.yml
+name: Build
+on:
+  push: { branches: [main] }
+  pull_request:
+jobs:
+  build:
+    uses: Nubo-Native-Platform/PSC-DevOps-Templates/.github/workflows/php-build.yml@main
+    with:
+      php-version: "8.3"
+      working-directory: "."

@@ -1,0 +1,11 @@
+# Copy to .github/workflows/build.yml
+name: Build
+on:
+  push: { branches: [main] }
+  pull_request:
+jobs:
+  build:
+    uses: Nubo-Native-Platform/PSC-DevOps-Templates/.github/workflows/gradle-build.yml@main
+    with:
+      java-version: "17"
+      working-directory: "."

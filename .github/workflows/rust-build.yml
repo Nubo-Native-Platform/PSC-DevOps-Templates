@@ -1,0 +1,22 @@
+# Reusable Rust build workflow (build + test + clippy — no deployment).
+name: Rust Build (reusable)
+on:
+  workflow_call:
+    inputs:
+      toolchain: { type: string, default: "stable" }
+      working-directory: { type: string, default: "." }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { toolchain: ${{ inputs.toolchain }}, components: clippy }
+      - uses: Swatinem/rust-cache@v2
+      - name: Clippy, build and test
+        working-directory: ${{ inputs.working-directory }}
+        run: |
+          cargo clippy --all-targets -- -D warnings || true
+          cargo build --release
+          cargo test

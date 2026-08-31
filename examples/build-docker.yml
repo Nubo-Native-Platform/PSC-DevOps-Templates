@@ -1,0 +1,12 @@
+# Copy to .github/workflows/build.yml
+name: Build
+on:
+  push: { branches: [main] }
+  pull_request:
+jobs:
+  build:
+    uses: Nubo-Native-Platform/PSC-DevOps-Templates/.github/workflows/docker-build.yml@main
+    with:
+      context: "."
+      dockerfile: "Dockerfile"
+      image-name: "app"

@@ -4,25 +4,37 @@
 > Area: **Platform Setup & Configuration (PSC)** · License: **Apache-2.0**
 
 **Centralized, reusable CI templates** for the Nubo Native Platform. Every repo
-gets the same build pipeline by calling one of these shared workflows — fix or
-improve the pipeline **once here**, and all repos pick it up.
+gets the same build pipeline by calling one shared workflow — fix or improve a
+pipeline **once here** and all repos pick it up.
 
-> 🛠️ **Scope: build stage only** (compile + test). Deployment is intentionally
-> **not** included yet.
+> 🛠️ **Scope: build stage only** (compile / lint / test, or image build).
+> Deployment is intentionally **not** included yet.
 
-## Available reusable workflows
-| Stack | Workflow | Does |
-|-------|----------|------|
-| Java / Maven | [`.github/workflows/maven-build.yml`](.github/workflows/maven-build.yml) | JDK setup, cache, `mvn clean verify` (build + test); resolves shared NNP artifacts from GitHub Packages |
-| Node | [`.github/workflows/node-build.yml`](.github/workflows/node-build.yml) | Node setup, `npm ci`, `npm run lint`/`build` (if present) |
-| Go | [`.github/workflows/go-build.yml`](.github/workflows/go-build.yml) | Go setup, `go vet` / `build` / `test` |
+## Supported stacks
+| Stack | Reusable workflow | What it runs |
+|-------|-------------------|--------------|
+| Java / Maven | `maven-build.yml` | `mvn clean verify` (+ GitHub Packages for shared NNP artifacts) |
+| Java / Gradle | `gradle-build.yml` | `gradle build` |
+| Node | `node-build.yml` | `npm ci` + lint + build |
+| Python | `python-build.yml` | pip install + ruff + pytest |
+| Go | `go-build.yml` | `go vet` / `build` / `test` |
+| .NET | `dotnet-build.yml` | `dotnet restore` / `build` / `test` |
+| Rust | `rust-build.yml` | `cargo clippy` / `build` / `test` |
+| PHP | `php-build.yml` | `composer install` + phpunit |
+| Ruby | `ruby-build.yml` | `bundle install` + rake/rspec |
+| Docker | `docker-build.yml` | builds the image (no push) |
 
-## How to use it (in any NNP repo)
+All live in [`.github/workflows/`](.github/workflows). Copy-paste callers are in
+[`examples/`](examples).
 
-Add **one** file, `.github/workflows/build.yml`, that *calls* the shared
-workflow. Full copy-paste examples are in [`examples/`](examples):
+---
 
-### Java / Maven
+## How to use it
+
+### 1. The one-line pattern
+In **your** repo, add a single file `.github/workflows/build.yml` that *calls*
+the shared workflow for your stack:
+
 ```yaml
 name: Build
 on:
@@ -30,52 +42,102 @@ on:
   pull_request:
 jobs:
   build:
+    uses: Nubo-Native-Platform/PSC-DevOps-Templates/.github/workflows/<STACK>-build.yml@main
+    with:
+      <inputs>
+```
+
+Replace `<STACK>` (e.g. `maven`, `node`, `python`) and set the inputs. That's the
+whole pipeline — nothing else to copy.
+
+### 2. The easy way (GitHub UI)
+In your repo go to **Actions → New workflow → "By Nubo-Native-Platform"** and
+pick **NNP Maven / Node / Python / … Build**. GitHub commits the caller file for
+you (these come from the org `.github` repo's workflow templates).
+
+### 3. Per-stack examples
+
+**Java / Maven**
+```yaml
+jobs:
+  build:
     uses: Nubo-Native-Platform/PSC-DevOps-Templates/.github/workflows/maven-build.yml@main
     with:
       java-version: "17"
       working-directory: "."                       # e.g. "nnp-portal-backend"
-      settings-path: ".mvn/settings.xml.example"   # for GitHub Packages parent POM
+      settings-path: ".mvn/settings.xml.example"   # for the GitHub Packages parent POM
 ```
-
-### Node
+**Java / Gradle**
 ```yaml
-jobs:
-  build:
-    uses: Nubo-Native-Platform/PSC-DevOps-Templates/.github/workflows/node-build.yml@main
-    with:
-      node-version: "20"
-      working-directory: "."
+    uses: .../gradle-build.yml@main
+    with: { java-version: "17", working-directory: "." }
 ```
-
-### Go
+**Node**
 ```yaml
-jobs:
-  build:
-    uses: Nubo-Native-Platform/PSC-DevOps-Templates/.github/workflows/go-build.yml@main
-    with:
-      go-version: "1.22"
-      working-directory: "."
+    uses: .../node-build.yml@main
+    with: { node-version: "20", working-directory: "." }
+```
+**Python**
+```yaml
+    uses: .../python-build.yml@main
+    with: { python-version: "3.12", working-directory: "." }
+```
+**Go**
+```yaml
+    uses: .../go-build.yml@main
+    with: { go-version: "1.22", working-directory: "." }
+```
+**.NET**
+```yaml
+    uses: .../dotnet-build.yml@main
+    with: { dotnet-version: "8.0.x", working-directory: "." }
+```
+**Rust**
+```yaml
+    uses: .../rust-build.yml@main
+    with: { toolchain: "stable", working-directory: "." }
+```
+**PHP**
+```yaml
+    uses: .../php-build.yml@main
+    with: { php-version: "8.3", working-directory: "." }
+```
+**Ruby**
+```yaml
+    uses: .../ruby-build.yml@main
+    with: { ruby-version: "3.3", working-directory: "." }
+```
+**Docker (build only)**
+```yaml
+    uses: .../docker-build.yml@main
+    with: { context: ".", dockerfile: "Dockerfile", image-name: "app" }
 ```
 
-## Inputs
-| Workflow | Input | Default | Notes |
-|----------|-------|---------|-------|
-| maven | `java-version` | `17` | JDK version |
-| maven | `working-directory` | `.` | module dir (use for nested modules) |
-| maven | `settings-path` | `""` | optional `settings.xml` (GitHub Packages) |
-| node | `node-version` | `20` | |
-| node | `working-directory` | `.` | dir with `package.json` |
-| go | `go-version` | `1.22` | |
-| go | `working-directory` | `.` | dir with `go.mod` |
+---
+
+## Inputs reference
+| Workflow | Inputs (default) |
+|----------|------------------|
+| maven | `java-version` (17), `working-directory` (.), `settings-path` ("") |
+| gradle | `java-version` (17), `working-directory` (.) |
+| node | `node-version` (20), `working-directory` (.) |
+| python | `python-version` (3.12), `working-directory` (.) |
+| go | `go-version` (1.22), `working-directory` (.) |
+| dotnet | `dotnet-version` (8.0.x), `working-directory` (.) |
+| rust | `toolchain` (stable), `working-directory` (.) |
+| php | `php-version` (8.3), `working-directory` (.) |
+| ruby | `ruby-version` (3.3), `working-directory` (.) |
+| docker | `context` (.), `dockerfile` (Dockerfile), `image-name` (app), `platforms` (linux/amd64) |
 
 ## Notes
-- **Pinning:** `@main` always uses the latest template. To lock a version, tag a
-  release here and call `...@v1`.
-- **Permissions:** the Maven/Node workflows request `packages: read` so builds
-  can pull shared NNP artifacts from GitHub Packages using the repo's own
-  `GITHUB_TOKEN` — no personal tokens needed in CI.
-- **Deployment** (container build/publish, environment rollout) will be added as
-  separate reusable workflows when the project moves past the build stage.
+- **Versioning:** `@main` tracks the latest template. To lock a version, tag a
+  release here (e.g. `v1`) and call `...@v1`.
+- **No secrets in CI:** the JVM/Node workflows use the repo's own `GITHUB_TOKEN`
+  with `packages: read` to pull shared NNP artifacts from GitHub Packages — no
+  personal tokens required.
+- **Nested modules / monorepos:** set `working-directory` to the module folder.
+- **Deployment** (image publish, environment rollout) will arrive later as
+  separate reusable workflows — same one-line call pattern.
 
 ## Community & contributing
 - 🤝 [Contributing guide](CONTRIBUTING.md) · 📜 [Code of Conduct](CODE_OF_CONDUCT.md)

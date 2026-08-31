@@ -1,0 +1,23 @@
+# Reusable Ruby build workflow (bundle install + test — no deployment).
+name: Ruby Build (reusable)
+on:
+  workflow_call:
+    inputs:
+      ruby-version: { type: string, default: "3.3" }
+      working-directory: { type: string, default: "." }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ inputs.ruby-version }}
+          bundler-cache: true
+          working-directory: ${{ inputs.working-directory }}
+      - name: Test
+        working-directory: ${{ inputs.working-directory }}
+        run: |
+          if bundle exec rake -T 2>/dev/null | grep -q 'rake test'; then bundle exec rake test;
+          elif [ -d spec ]; then bundle exec rspec; else echo "no tests"; fi

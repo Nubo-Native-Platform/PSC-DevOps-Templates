@@ -1,0 +1,20 @@
+# Reusable PHP build workflow (composer install + test — no deployment).
+name: PHP Build (reusable)
+on:
+  workflow_call:
+    inputs:
+      php-version: { type: string, default: "8.3" }
+      working-directory: { type: string, default: "." }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: ${{ inputs.php-version }} }
+      - name: Install and test
+        working-directory: ${{ inputs.working-directory }}
+        run: |
+          if [ -f composer.json ]; then composer install --no-interaction --prefer-dist; fi
+          if [ -f vendor/bin/phpunit ]; then vendor/bin/phpunit || exit 1; else echo "no phpunit"; fi

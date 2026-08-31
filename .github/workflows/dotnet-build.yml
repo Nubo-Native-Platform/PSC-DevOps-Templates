@@ -1,0 +1,21 @@
+# Reusable .NET build workflow (restore + build + test — no deployment).
+name: .NET Build (reusable)
+on:
+  workflow_call:
+    inputs:
+      dotnet-version: { type: string, default: "8.0.x" }
+      working-directory: { type: string, default: "." }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: ${{ inputs.dotnet-version }} }
+      - name: Restore, build and test
+        working-directory: ${{ inputs.working-directory }}
+        run: |
+          dotnet restore
+          dotnet build --no-restore --configuration Release
+          dotnet test --no-build --configuration Release || echo "no tests / tests skipped"

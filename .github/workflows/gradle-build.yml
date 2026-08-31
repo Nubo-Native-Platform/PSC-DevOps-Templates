@@ -1,0 +1,24 @@
+# Reusable Gradle (JVM) build workflow (build + test — no deployment).
+name: Gradle Build (reusable)
+on:
+  workflow_call:
+    inputs:
+      java-version: { type: string, default: "17" }
+      working-directory: { type: string, default: "." }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, packages: read }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: ${{ inputs.java-version }} }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build and test
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          GRADLE="./gradlew"; [ -x ./gradlew ] || GRADLE="gradle"
+          $GRADLE build --no-daemon
